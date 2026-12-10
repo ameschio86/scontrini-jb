@@ -1018,6 +1018,10 @@ function correggiProspettiva(sorgente, angoliSorgente, largOutput, altOutput) {
   outCanvas.width = largOutput;
   outCanvas.height = altOutput;
   const ctx = outCanvas.getContext('2d');
+  // Sfondo bianco: dove i triangoli non coprono (giunture, angoli fuori foto) il
+  // JPEG non esce piu' nero.
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, largOutput, altOutput);
 
   const COLONNE = 18, RIGHE = 24;
   const [tl, tr, br, bl] = angoliSorgente;
@@ -1053,6 +1057,132 @@ function correggiProspettiva(sorgente, angoliSorgente, largOutput, altOutput) {
 
 function lunghezza(p1, p2) {
   return Math.hypot(p2.x - p1.x, p2.y - p1.y);
+}
+
+/* =========================================================
+   RITAGLIO AUTOMATICO SUL TELEFONO (10/12/2026)
+   Trova lo scontrino (carta chiara) sullo sfondo e ne restituisce i 4 angoli
+   [alto-sx, alto-dx, basso-dx, basso-sx] nelle coordinate della foto, oppure
+   null se non e' sicuro. Lavora su una copia piccola: veloce e senza rete,
+   quindi funziona anche se l'IA non risponde.
+   ========================================================= */
+
+function trovaScontrinoNellaFoto(sorgente) {
+  try {
+    const LATO = 360;
+    const scala = Math.min(1, LATO / Math.max(sorgente.width, sorgente.height));
+    const w = Math.max(1, Math.round(sorgente.width * scala));
+    const h = Math.max(1, Math.round(sorgente.height * scala));
+    const piccola = document.createElement('canvas');
+    piccola.width = w;
+    piccola.height = h;
+    const ctx = piccola.getContext('2d', { willReadFrequently: true });
+    ctx.filter = 'blur(1.5px)';
+    ctx.drawImage(sorgente, 0, 0, w, h);
+    const px = ctx.getImageData(0, 0, w, h).data;
+    piccola.width = piccola.height = 0; // libera subito la memoria (iPhone)
+
+    // Punteggio "carta": chiaro e poco colorato.
+    const n = w * h;
+    const punteggio = new Uint8ClampedArray(n);
+    const istogramma = new Array(256).fill(0);
+    for (let i = 0, j = 0; i < n; i++, j += 4) {
+      const r = px[j], g = px[j + 1], bl = px[j + 2];
+      const max = Math.max(r, g, bl), min = Math.min(r, g, bl);
+      const v = Math.max(0, Math.min(255, Math.round((r + g + bl) / 3 - 0.6 * (max - min))));
+      punteggio[i] = v;
+      istogramma[v]++;
+    }
+
+    // Soglia di Otsu: separa carta e sfondo.
+    let somma = 0;
+    for (let t = 0; t < 256; t++) somma += t * istogramma[t];
+    let sommaB = 0, pesoB = 0, migliore = 0, soglia = 128;
+    for (let t = 0; t < 256; t++) {
+      pesoB += istogramma[t];
+      if (!pesoB) continue;
+      const pesoF = n - pesoB;
+      if (!pesoF) break;
+      sommaB += t * istogramma[t];
+      const mB = sommaB / pesoB, mF = (somma - sommaB) / pesoF;
+      const varianza = pesoB * pesoF * (mB - mF) * (mB - mF);
+      if (varianza > migliore) { migliore = varianza; soglia = t; }
+    }
+
+    // Parte chiara piu' grande (pezzi collegati).
+    const etichetta = new Int32Array(n);
+    const pila = new Int32Array(n);
+    let migliorEt = 0, migliorArea = 0, et = 0;
+    for (let i = 0; i < n; i++) {
+      if (etichetta[i] || punteggio[i] <= soglia) continue;
+      et++;
+      let cima = 0, area = 0;
+      pila[cima++] = i;
+      etichetta[i] = et;
+      while (cima) {
+        const p = pila[--cima];
+        area++;
+        const x = p % w, y = (p - x) / w;
+        const vicini = [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, y > 0 ? p - w : -1, y < h - 1 ? p + w : -1];
+        for (const q of vicini) {
+          if (q >= 0 && !etichetta[q] && punteggio[q] > soglia) {
+            etichetta[q] = et;
+            pila[cima++] = q;
+          }
+        }
+      }
+      if (area > migliorArea) { migliorArea = area; migliorEt = et; }
+    }
+    const frazione = migliorArea / n;
+    if (!migliorEt || frazione < 0.04 || frazione > 0.92) return null;
+
+    // Angoli: i punti estremi della parte trovata.
+    let tl = null, tr = null, br = null, bl = null;
+    let minS = Infinity, maxS = -Infinity, minD = Infinity, maxD = -Infinity;
+    for (let p = 0; p < n; p++) {
+      if (etichetta[p] !== migliorEt) continue;
+      const x = p % w, y = (p - x) / w;
+      const s = x + y, d = x - y;
+      if (s < minS) { minS = s; tl = { x, y }; }
+      if (s > maxS) { maxS = s; br = { x, y }; }
+      if (d > maxD) { maxD = d; tr = { x, y }; }
+      if (d < minD) { minD = d; bl = { x, y }; }
+    }
+    const angoli = [tl, tr, br, bl];
+
+    // Controlli: lati non troppo corti e quadrilatero "pieno" di carta.
+    const areaQuad = Math.abs(
+      (tl.x * tr.y - tr.x * tl.y) + (tr.x * br.y - br.x * tr.y) +
+      (br.x * bl.y - bl.x * br.y) + (bl.x * tl.y - tl.x * bl.y)
+    ) / 2;
+    if (areaQuad < 1) return null;
+    const riempimento = migliorArea / areaQuad;
+    if (riempimento < 0.8 || riempimento > 1.25) return null;
+    const lati = [lunghezza(tl, tr), lunghezza(tr, br), lunghezza(br, bl), lunghezza(bl, tl)];
+    if (Math.min(...lati) < Math.max(w, h) * 0.08) return null;
+
+    // Riporta sulla foto vera, con un filo di margine verso l'esterno.
+    const cx = (tl.x + tr.x + br.x + bl.x) / 4, cy = (tl.y + tr.y + br.y + bl.y) / 4;
+    return angoli.map(p => ({
+      x: Math.max(0, Math.min(sorgente.width, (cx + (p.x - cx) * 1.02) / scala)),
+      y: Math.max(0, Math.min(sorgente.height, (cy + (p.y - cy) * 1.02) / scala))
+    }));
+  } catch (e) {
+    console.warn('Ritaglio automatico non riuscito', e);
+    return null;
+  }
+}
+
+function ritagliaScontrinoAutomatico(sorgente) {
+  const angoli = trovaScontrinoNellaFoto(sorgente);
+  if (!angoli) return null;
+  const [tl, tr, br, bl] = angoli;
+  let largh = (lunghezza(tl, tr) + lunghezza(bl, br)) / 2;
+  let alt = (lunghezza(tl, bl) + lunghezza(tr, br)) / 2;
+  const riduci = Math.min(1, MAX_LATO_LUNGO / Math.max(largh, alt));
+  largh = Math.max(200, Math.round(largh * riduci));
+  alt = Math.max(200, Math.round(alt * riduci));
+  return correggiProspettiva(sorgente, angoli, largh, alt);
 }
 
 async function confermaRifinisci() {
@@ -1884,35 +2014,35 @@ async function elaboraScontrinoAI(canvas) {
 
   // Foto pronta PRIMA di chiamare l'IA (operazioni locali, nessuna rete):
   // cosi' la foto scattata resta comunque disponibile anche se la lettura
-  // IA fallisce, invece di andare persa — prima capitava che, fallendo la
-  // chiamata, non venisse salvata ne' la foto ne' i dati letti.
+  // IA fallisce. Dal 10/12/2026 il ritaglio lo fa il telefono: trova lo
+  // scontrino sullo sfondo e lo raddrizza; all'IA va gia' ritagliato.
   const canvasCompresso = comprimiImmagineACanvas(canvas);
-  const blob = await canvasABlob(canvasCompresso);
+  const canvasRitagliato = ritagliaScontrinoAutomatico(canvasCompresso);
+  const canvasFoto = canvasRitagliato || canvasCompresso;
+  const blob = await canvasABlob(canvasFoto);
 
-  // Primo tentativo a piena qualita' (la stessa foto che poi si salva): e'
-  // quella che legge meglio. Solo se fallisce si riprova UNA volta con una
-  // copia piu' leggera (vedi MAX_LATO_LUNGO_AI) — nei log di Cloudflare le
-  // foto piu' pesanti a volte tornavano un 502 dal binding Workers AI, ma
-  // mandare sempre la copia leggera peggiorava troppo la lettura nei casi
-  // normali. Il riquadro restituito dall'IA e' nelle coordinate della copia
-  // usata per la lettura: va riscalato su canvasCompresso solo se diversa.
+  // Primo tentativo a piena qualita'; se fallisce si riprova UNA volta con una
+  // copia piu' leggera (vedi MAX_LATO_LUNGO_AI). Il riquadro eventualmente
+  // restituito (solo dalla riserva OCR) e' nelle coordinate della copia usata.
   let risultato;
-  let canvasUsatoPerLettura = canvasCompresso;
+  let canvasUsatoPerLettura = canvasFoto;
   try {
     risultato = await richiediLetturaScontrino(blob);
   } catch (primoErrore) {
     try {
-      canvasUsatoPerLettura = comprimiImmagineACanvas(canvas, MAX_LATO_LUNGO_AI);
+      canvasUsatoPerLettura = comprimiImmagineACanvas(canvasFoto, MAX_LATO_LUNGO_AI);
       const blobPerAI = await canvasABlob(canvasUsatoPerLettura, JPEG_QUALITY_AI);
       risultato = await richiediLetturaScontrino(blobPerAI);
     } catch (secondoErrore) {
-      // Lettura IA fallita anche al secondo tentativo: la foto resta comunque
-      // allegata, pronta per il ritaglio manuale, cosi' compilando a mano i
-      // dati non si perde lo scontrino scattato.
       impostaFotoSpesa(blob);
-      stato.fotoGrezza = canvas;
-      el.statoScattaRimborso.textContent = `⚠ Non sono riuscito a leggere lo scontrino (${secondoErrore.message}). Ho comunque salvato la foto: ritagliala e completa i dati a mano prima di salvare.`;
-      apriRifinisci();
+      if (canvasRitagliato) {
+        el.statoScattaRimborso.textContent = `⚠ Ho ritagliato lo scontrino ma non sono riuscito a leggerlo (${secondoErrore.message}). Completa i dati a mano prima di salvare.`;
+      } else {
+        // Ne' ritaglio ne' lettura: foto intera e ritaglio a mano come prima.
+        stato.fotoGrezza = canvas;
+        el.statoScattaRimborso.textContent = `⚠ Non sono riuscito a leggere lo scontrino (${secondoErrore.message}). Ho comunque salvato la foto: ritagliala e completa i dati a mano prima di salvare.`;
+        apriRifinisci();
+      }
       return;
     }
   }
@@ -1920,9 +2050,12 @@ async function elaboraScontrinoAI(canvas) {
   applicaDatiScontrinoAlForm(risultato);
   impostaCategoriaSpesa(risultato.categoria);
 
-  if (risultato.riquadro) {
-    // L'IA ha isolato il/i scontrino/i dallo sfondo (dai blocchi di testo letti
-    // dall'OCR): ritaglio automatico, nessun tocco richiesto.
+  if (canvasRitagliato) {
+    impostaFotoSpesa(blob);
+    el.statoScattaRimborso.textContent = '✅ Fatto! Ho ritagliato lo scontrino e compilato i dati. Controllali (puoi modificarli tutti), poi scegli fattura/scontrino e la modalità di pagamento e salva.';
+    setTimeout(() => el.statoScattaRimborso.classList.add('hidden'), 7000);
+  } else if (risultato.riquadro) {
+    // Riserva: riquadro dai blocchi di testo dell'OCR.
     const scalaX = canvasCompresso.width / canvasUsatoPerLettura.width;
     const scalaY = canvasCompresso.height / canvasUsatoPerLettura.height;
     const riquadroScalato = {
@@ -1931,14 +2064,13 @@ async function elaboraScontrinoAI(canvas) {
       x1: risultato.riquadro.x1 * scalaX,
       y1: risultato.riquadro.y1 * scalaY
     };
-    const canvasRitagliato = ritagliaCanvas(canvasCompresso, riquadroScalato);
-    const blobRitagliato = await canvasABlob(canvasRitagliato);
-    impostaFotoSpesa(blobRitagliato);
+    const canvasDaRiquadro = ritagliaCanvas(canvasCompresso, riquadroScalato);
+    impostaFotoSpesa(await canvasABlob(canvasDaRiquadro));
     el.statoScattaRimborso.textContent = '✅ Fatto! Ho anche isolato lo scontrino dallo sfondo. Controlla i dati e la categoria, poi scegli fattura/scontrino e la modalità di pagamento prima di salvare.';
     setTimeout(() => el.statoScattaRimborso.classList.add('hidden'), 7000);
   } else {
-    // Non è stato possibile isolare un riquadro affidabile: i dati sono comunque
-    // letti, ma per la foto si passa al ritaglio manuale come rete di sicurezza.
+    // Dati letti, ma lo scontrino non si distingue dallo sfondo (es. carta
+    // bianca su tavolo bianco): ritaglio a mano come rete di sicurezza.
     impostaFotoSpesa(blob);
     stato.fotoGrezza = canvas;
     el.statoScattaRimborso.textContent = '⚠ Ho letto i dati, ma non sono riuscito a isolare lo scontrino dallo sfondo: ritaglialo tu prima di salvare.';
