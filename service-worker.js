@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'scontrini-jb-cache-v61';
+const CACHE_NAME = 'scontrini-jb-cache-v62';
 const ASSETS = [
   './',
   './index.html',

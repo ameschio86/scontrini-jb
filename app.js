@@ -1664,6 +1664,8 @@ function abilitaDettatura(input, btnMic) {
    ATTIVITÀ — dettatura vocale intera giornata (AI)
    ========================================================= */
 
+// Note delle tappe: oltre questa lunghezza il PDF Attivita' non riesce piu' a stamparle (4 righe a 4,2 pt).
+const LUNGHEZZA_MAX_NOTE_TAPPA = 260;
 const AI_WORKER_URL = 'https://lb-gestionale-ai.arianuova.workers.dev';
 
 function formGiornoHaContenuto() {
@@ -1744,7 +1746,7 @@ async function elaboraRaccontoGiornata(testo) {
     const risposta = await fetch(AI_WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ testo, clienti: costruisciClientiPerAI(), modalita: 'giornata' })
+      body: JSON.stringify({ testo, clienti: costruisciClientiPerAI(), modalita: 'giornata', noteLunghe: true })
     });
     if (!risposta.ok) throw new Error('il servizio non ha risposto correttamente');
     const risultato = await risposta.json();
@@ -1776,7 +1778,7 @@ async function elaboraRaccontoTappa(testo, div, statoTesto) {
     const risposta = await fetch(AI_WORKER_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ testo, clienti: costruisciClientiPerAI(), modalita: 'tappa' })
+      body: JSON.stringify({ testo, clienti: costruisciClientiPerAI(), modalita: 'tappa', noteLunghe: true })
     });
     if (!risposta.ok) throw new Error('il servizio non ha risposto correttamente');
     const risultato = await risposta.json();
@@ -2382,8 +2384,9 @@ function aggiungiTappaVuota() {
   labelNote.append('Note');
   const wrapperNote = document.createElement('div');
   wrapperNote.className = 'campo-con-microfono';
-  const inputNote = document.createElement('input');
-  inputNote.type = 'text';
+  const inputNote = document.createElement('textarea');
+  inputNote.rows = 3;
+  inputNote.maxLength = LUNGHEZZA_MAX_NOTE_TAPPA;
   inputNote.className = 'tappa-note';
   const btnMicNote = document.createElement('button');
   btnMicNote.type = 'button';
@@ -4126,13 +4129,22 @@ async function generaPdfAttivita(meseAnno) {
     }
 
     if (riga.note) {
-      const DIM_NOTE = 6;
       const larghezzaNote = c.NOTE[1] - c.NOTE[0] - 6;
-      const righeNote = suddividiTestoInRighe(font, riga.note, DIM_NOTE, larghezzaNote).slice(0, 2);
-      const passo = DIM_NOTE + 1;
-      const offsetCentratura = righeNote.length > 1 ? passo / 2 : 0;
+      const prove = [[6, 2, 7], [5, 3, 5.8], [4.2, 4, 4.8]];
+      let dimNote = 6, maxRighe = 2, passo = 7, righeNote = [];
+      for (const [d, m, p] of prove) {
+        dimNote = d; maxRighe = m; passo = p;
+        righeNote = suddividiTestoInRighe(font, riga.note, d, larghezzaNote);
+        if (righeNote.length <= m) break;
+      }
+      if (righeNote.length > maxRighe) {
+        righeNote = righeNote.slice(0, maxRighe);
+        righeNote[maxRighe - 1] = righeNote[maxRighe - 1].replace(/\s*\S*$/, '') + '...';
+      }
+      // con 3 o 4 righe il blocco va alzato un poco: il centro vero della cella sta sopra a "y"
+      const offsetCentratura = (righeNote.length - 1) * passo / 2 + (righeNote.length >= 3 ? 1.6 : 0);
       righeNote.forEach((rn, i) => {
-        page.drawText(rn, { x: c.NOTE[0] + 3, y: y + offsetCentratura - i * passo, size: DIM_NOTE, font, color: nero });
+        page.drawText(rn, { x: c.NOTE[0] + 3, y: y + offsetCentratura - i * passo, size: dimNote, font, color: nero });
       });
     }
   }
@@ -4830,7 +4842,7 @@ setTimeout(() => {
 
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('service-worker.js').then((registrazione) => {
+    navigator.serviceWorker.register('service-worker.js', { updateViaCache: 'none' }).then((registrazione) => {
       // Su Android l'app spesso "riprende" dallo sfondo senza un vero reload, quindi
       // il browser non controlla mai da solo se c'è una versione più recente: lo
       // forziamo noi ogni volta che l'app si apre o torna in primo piano.
@@ -4855,3 +4867,34 @@ if ('serviceWorker' in navigator) {
     });
   });
 }
+
+// Scelta Backup / Ripristina (telefono o cloud) dalla schermata iniziale (v2.11.0).
+(function () {
+  const foglio = document.getElementById('scelta-backup');
+  const titolo = document.getElementById('scelta-titolo');
+  const testi = {
+    backup: ['Backup', 'Sul telefono<small>Un file salvato nel telefono</small>', 'Nel cloud<small>Copia online, la ritrovi da ogni telefono</small>'],
+    ripristina: ['Ripristina', 'Dal telefono<small>Scegli il file di backup</small>', 'Dal cloud<small>Riprende l\'ultima copia online</small>']
+  };
+  const tasti = {
+    backup: { telefono: 'btn-esporta-backup', cloud: 'btn-sync-out' },
+    ripristina: { telefono: 'btn-importa-backup', cloud: 'btn-sync-in' }
+  };
+  let modo = 'backup';
+  function apri(m) {
+    modo = m;
+    titolo.textContent = testi[m][0];
+    document.getElementById('scelta-telefono').innerHTML = testi[m][1];
+    document.getElementById('scelta-cloud').innerHTML = testi[m][2];
+    foglio.classList.remove('hidden');
+  }
+  function chiudi() { foglio.classList.add('hidden'); }
+  document.getElementById('btn-backup-unico').addEventListener('click', () => apri('backup'));
+  document.getElementById('btn-ripristina-unico').addEventListener('click', () => apri('ripristina'));
+  document.getElementById('scelta-annulla').addEventListener('click', chiudi);
+  foglio.addEventListener('click', (e) => { if (e.target === foglio) chiudi(); });
+  foglio.querySelectorAll('[data-dove]').forEach((b) => b.addEventListener('click', () => {
+    chiudi();
+    document.getElementById(tasti[modo][b.dataset.dove]).click();
+  }));
+})();

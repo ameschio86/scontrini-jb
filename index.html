@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0080FF">
+<meta name="theme-color" content="#F3F5FA">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -30,8 +30,8 @@
 
     <div class="hub-swoosh" aria-hidden="true">
       <svg viewBox="0 0 400 120" preserveAspectRatio="none">
-        <path d="M0,80 C120,20 280,110 400,40 L400,0 L0,0 Z" fill="#cfe6ff"></path>
-        <path d="M0,95 C130,45 270,120 400,60" fill="none" stroke="#0080FF" stroke-width="4"></path>
+        <path d="M0,80 C120,20 280,110 400,40 L400,0 L0,0 Z" fill="#CFDBFF"></path>
+        <path d="M0,95 C130,45 270,120 400,60" fill="none" stroke="#0135D6" stroke-width="4"></path>
       </svg>
     </div>
 
@@ -68,14 +68,14 @@
 
     <div class="hub-cards">
       <button id="card-attivita" class="hub-card hub-card-attivo">
-        <span class="hub-card-icon">📋</span>
+        <span class="hub-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M9 4V3h6v1"/><path d="M9 10h6M9 14h6M9 18h3"/></svg></span>
         <span class="hub-card-text">
           <span class="hub-card-title">Attività e presenze</span>
           <span class="hub-card-subtitle">Report giornaliero cantieri</span>
         </span>
       </button>
       <button id="card-rimborso" class="hub-card hub-card-attivo">
-        <span class="hub-card-icon">💶</span>
+        <span class="hub-card-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg></span>
         <span class="hub-card-text">
           <span class="hub-card-title">Rimborso</span>
           <span class="hub-card-subtitle">Spese, scontrini e rimborsi</span>
@@ -83,22 +83,20 @@
       </button>
     </div>
 
-    <div class="hub-backup">
-      <button id="btn-esporta-backup" class="btn-backup-mini">💾 Backup locale</button>
-      <button id="btn-importa-backup" class="btn-backup-mini">📂 Ripristina locale</button>
+    <div class="hub-backup strumenti">
+      <button id="btn-backup-unico" class="btn-backup-mini"><span class="icona-strumento notte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></span><span>Backup<small>Sul telefono o nel cloud</small></span></button>
+      <button id="btn-ripristina-unico" class="btn-backup-mini"><span class="icona-strumento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span><span>Ripristina<small>Dal telefono o dal cloud</small></span></button>
+      <button id="btn-dati-fatturazione" class="btn-backup-mini"><span class="icona-strumento verde"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></svg></span>Dati di fatturazione</button>
+    </div>
+    <div class="hidden" aria-hidden="true">
+      <button id="btn-esporta-backup" class="btn-backup-mini"><span class="icona-strumento notte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg></span>Backup sul telefono</button>
+      <button id="btn-importa-backup" class="btn-backup-mini"><span class="icona-strumento notte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 20h14"/></svg></span>Ripristina dal telefono</button>
       <input type="file" id="input-importa-backup" accept="application/json" class="hidden">
+      <button id="btn-sync-out" class="btn-backup-mini"><span class="icona-strumento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9"/><path d="M12 13v8M9 16l3-3 3 3"/></svg></span>Backup nel cloud</button>
+      <button id="btn-sync-in" class="btn-backup-mini"><span class="icona-strumento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9"/><path d="M12 21v-8M9 18l3 3 3-3"/></svg></span>Ripristina dal cloud</button>
     </div>
 
-    <div class="hub-backup">
-      <button id="btn-sync-out" class="btn-backup-mini">☁️ Backup Cloud</button>
-      <button id="btn-sync-in" class="btn-backup-mini">☁️ Ripristina Cloud</button>
-    </div>
-
-    <div class="hub-backup">
-      <button id="btn-dati-fatturazione" class="btn-backup-mini">🧾 Dati fatturazione</button>
-    </div>
-
-    <span id="hub-versione" class="hub-versione">v2.10.0</span>
+    <span id="hub-versione" class="hub-versione">v2.11.0</span>
   </section>
 
   <!-- ===================== VISTA DATI FATTURAZIONE ===================== -->
@@ -221,15 +219,15 @@
 
       <fieldset class="campo-fieldset">
         <legend>Giustificativo</legend>
-        <label class="radio-label"><input type="radio" name="giustificativo" value="fattura" required> Fattura</label>
-        <label class="radio-label"><input type="radio" name="giustificativo" value="scontrino"> Scontrino</label>
+        <label class="radio-label"><input type="radio" name="giustificativo" value="fattura" required> 📄 Fattura</label>
+        <label class="radio-label"><input type="radio" name="giustificativo" value="scontrino"> 🧾 Scontrino</label>
       </fieldset>
 
       <fieldset class="campo-fieldset">
         <legend>Modalità pagamento</legend>
-        <label class="radio-label"><input type="radio" name="pagamento" value="carta_aziendale" required> Carta aziendale</label>
-        <label class="radio-label"><input type="radio" name="pagamento" value="pagato_dipendente"> Pagato dal dipendente</label>
-        <label class="radio-label"><input type="radio" name="pagamento" value="convenzione"> Convenzione</label>
+        <label class="radio-label"><input type="radio" name="pagamento" value="carta_aziendale" required> 💳 Carta aziendale</label>
+        <label class="radio-label"><input type="radio" name="pagamento" value="pagato_dipendente"> 👤 Pagato dal dipendente</label>
+        <label class="radio-label"><input type="radio" name="pagamento" value="convenzione"> 🤝 Convenzione</label>
       </fieldset>
 
       <label class="campo-label">Importo (€)
@@ -470,6 +468,16 @@
   </div>
 </div>
 
+<div id="scelta-backup" class="confirm-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="scelta-titolo">
+  <div class="confirm-box scelta-box">
+    <p id="scelta-titolo">Backup</p>
+    <div class="scelta-opzioni">
+      <button type="button" class="btn-backup-mini" data-dove="telefono"><span class="icona-strumento notte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg></span><span id="scelta-telefono">Sul telefono<small>Un file salvato nel telefono</small></span></button>
+      <button type="button" class="btn-backup-mini" data-dove="cloud"><span class="icona-strumento"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9H7z"/></svg></span><span id="scelta-cloud">Nel cloud<small>Copia online, la ritrovi da ogni telefono</small></span></button>
+    </div>
+    <button type="button" class="btn-secondary" id="scelta-annulla">Annulla</button>
+  </div>
+</div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="app.js"></script>
