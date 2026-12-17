@@ -2261,3 +2261,32 @@ textarea.tappa-note:focus {
 .campo-con-microfono:has(textarea) {
   align-items: flex-start;
 }
+
+/* ---------- v2.12: logo nuovo, prima schermata tutta visibile senza scorrere ---------- */
+.hub-header .logo,.splash-logo{aspect-ratio:375/200;object-fit:contain}
+#view-hub.hub-view{
+  height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height:0;padding-bottom:26px;display:flex;flex-direction:column}
+#view-hub.hub-view>*{flex-shrink:0}
+#view-hub .hub-header{flex:1 1 0;min-height:calc(176px + env(safe-area-inset-top));max-height:calc(360px + env(safe-area-inset-top));
+  justify-content:center;gap:clamp(4px,1.2vh,12px);padding:calc(clamp(10px,3vh,36px) + env(safe-area-inset-top)) 24px calc(56px + clamp(8px,2.2vh,22px))}
+#view-hub .hub-header::before,#view-hub .hub-header::after{display:none}
+#view-hub .hub-header .logo{flex:0 1 auto;min-height:0;height:calc(min(78vw,330px)*.5333);width:min(78vw,330px)}
+#view-hub .hub-header .app-title{flex:none;color:#0135D6;line-height:1.3;margin:0}
+#view-hub .dipendente-field{margin-bottom:clamp(10px,2.4vh,22px)}
+#view-hub .hub-backup.strumenti{margin-top:clamp(10px,2.6vh,26px)}
+@media (max-height:760px){
+  #view-hub .hub-card{min-height:142px;gap:12px;padding:14px}
+  #view-hub .hub-card-icon{width:42px;height:42px}
+  #view-hub .hub-backup.strumenti{padding:2px 0}
+  #view-hub .btn-backup-mini{padding-top:7px;padding-bottom:7px}
+}
+@media (max-height:640px){
+  #view-hub .dipendente-field{padding-top:9px;padding-bottom:10px;margin-top:-50px}
+  #view-hub .hub-header{min-height:calc(150px + env(safe-area-inset-top))}
+  #view-hub .hub-card{min-height:112px;gap:8px;padding:12px 14px}
+  #view-hub .hub-card-icon{width:34px;height:34px;border-radius:11px}
+  #view-hub .hub-card-subtitle,#view-hub .btn-backup-mini small{display:none}
+  #view-hub .btn-backup-mini{padding-top:5px;padding-bottom:5px}
+}

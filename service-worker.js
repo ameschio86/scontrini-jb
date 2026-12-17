@@ -1,6 +1,6 @@
 'use strict';
 
-const CACHE_NAME = 'scontrini-jb-cache-v63';
+const CACHE_NAME = 'scontrini-jb-cache-v64';
 const ASSETS = [
   './',
   './index.html',
@@ -9,7 +9,7 @@ const ASSETS = [
   './manifest.json',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './icons/logo-transparent.png',
+  './icons/logo.svg',
   './icons/qr-fatturazione.png',
   './templates/rimborso_spese_base.pdf',
   './templates/report_attivita_base.pdf',

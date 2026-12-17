@@ -1,7 +1,7 @@
 {
-  "name": "L&B Gestionale",
-  "short_name": "Gestionale L&B",
-  "description": "Gestionale L&B: scontrini, rimborsi e attività di cantiere",
+  "name": "Gestionale",
+  "short_name": "Gestionale",
+  "description": "Gestionale Living and Building: scontrini, rimborsi e attività di cantiere",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
